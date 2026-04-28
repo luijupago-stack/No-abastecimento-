@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Abastecimento | Controle simplificado</title>
+  <!-- html2pdf.js para geração de PDF elegante -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #000000;
+      color: #39FF14;
+      font-family: 'Courier New', 'SF Mono', 'Fira Code', monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    /* container principal minimalista */
+    .card {
+      max-width: 600px;
+      width: 100%;
+      background: #0a0a0a;
+      border: 1px solid #39FF14;
+      border-radius: 32px;
+      padding: 28px 24px 32px;
+      box-shadow: 0 0 18px rgba(57, 255, 20, 0.12);
+      transition: all 0.2s ease;
+    }
+
+    h2 {
+      font-size: 1.9rem;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+      margin-bottom: 20px;
+      border-left: 5px solid #39FF14;
+      padding-left: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h2::before {
+      content: "⛽";
+      font-size: 1.8rem;
+      filter: drop-shadow(0 0 2px #39FF14);
+    }
+
+    /* formulário clean */
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-weight: bold;
+      margin-bottom: 6px;
+      color: #6eff3c;
+      opacity: 0.9;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      background: #111111;
+      border: 1px solid #2e8b1a;
+      border-radius: 20px;
+      color: #e0ffe0;
+      font-family: 'Courier New', monospace;
+      font-size: 1rem;
+      transition: 0.2s;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #39FF14;
+      box-shadow: 0 0 0 2px rgba(57, 255, 20, 0.3);
+      background: #0c0c0c;
+    }
+
+    input::placeholder {
+      color: #3a6b2f;
+      font-weight: 300;
+      font-size: 0.9rem;
+    }
+
+    /* área de botões */
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 28px;
+      margin-bottom: 8px;
+    }
+
+    button {
+      flex: 1;
+      padding: 14px 10px;
+      font-weight: bold;
+      text-transform: uppercase;
+      font-family: 'Courier New', monospace;
+      font-size: 0.85rem;
+      letter-spacing: 1.5px;
+      border-radius: 60px;
+      cursor: pointer;
+      transition: 0.2s;
+      border: none;
+    }
+
+    .btn-save {
+      background-color: #39FF14;
+      color: #000000;
+      box-shadow: 0 2px 6px rgba(57, 255, 20, 0.3);
+    }
+
+    .btn-save:hover {
+      background-color: #5eff34;
+      transform: scale(0.98);
+      box-shadow: 0 1px 3px #39ff14;
+    }
+
+    .btn-pdf {
+      background-color: transparent;
+      color: #39FF14;
+      border: 2px solid #39FF14;
+    }
+
+    .btn-pdf:hover {
+      background-color: #1e3a12;
+      border-color: #8eff70;
+    }
+
+    .btn-html {
+      background-color: #1a1f18;
+      color: #b3ff9b;
+      border: 1px dashed #39FF14;
+    }
+
+    .btn-html:hover {
+      background-color: #262e22;
+      border: 1px solid #39ff14;
+    }
+
+    /* pequeno toast de feedback */
+    .toast-msg {
+      margin-top: 24px;
+      padding: 12px 16px;
+      background: #121212;
+      border-left: 4px solid #39FF14;
+      font-size: 0.8rem;
+      color: #bbffaa;
+      border-radius: 16px;
+      opacity: 0;
+      transition: 0.2s;
+      pointer-events: none;
+      font-family: monospace;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+    }
+
+    /* informação extra */
+    .dica {
+      font-size: 0.7rem;
+      text-align: center;
+      margin-top: 24px;
+      color: #2f7520;
+      border-top: 0.5px solid #2a5c1e;
+      padding-top: 16px;
+    }
+
+    @media (max-width: 480px) {
+      .card {
+        padding: 20px 18px;
+      }
+      button {
+        padding: 12px 6px;
+        font-size: 0.7rem;
+      }
+      h2 {
+        font-size: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h2>ABASTECIMENTO</h2>
+  
+  <div class="form-group">
+    <label>🔹 PLACA DO VEÍCULO</label>
+    <input type="text" id="placa" placeholder="Ex: ABC-1234 / BRA2E19" autocomplete="off">
+  </div>
+
+  <div class="form-group">
+    <label>📟 KM ATUAL</label>
+    <input type="number" id="km" placeholder="Quilometragem atual" step="1" value="">
+  </div>
+
+  <div class="form-group">
+    <label>⛽ BOMBA INICIAL (Litros)</label>
+    <input type="number" id="bombaInicial" placeholder="0,0" step="any" value="">
+  </div>
+
+  <div class="form-group">
+    <label>⛽ BOMBA FINAL (Litros)</label>
+    <input type="number" id="bombaFinal" placeholder="0,0" step="any" value="">
+  </div>
+
+  <div class="form-group">
+    <label>🧑‍✈️ NOME DO MOTORISTA</label>
+    <input type="text" id="motorista" placeholder="Nome completo" autocomplete="off">
+  </div>
+
+  <div class="btn-group">
+    <button class="btn-save" id="saveBtn">💾 SALVAR REGISTRO</button>
+  </div>
+  <div class="btn-group">
+    <button class="btn-pdf" id="pdfBtn">📄 RELATÓRIO PDF</button>
+    <button class="btn-html" id="htmlBtn">🌐 RELATÓRIO HTML</button>
+  </div>
+
+  <div id="toastMessage" class="toast-msg"></div>
+  <div class="dica">✦ Registro salvo localmente | Relatórios com dados atuais ou último salvo ✦</div>
+</div>
+
+<script>
+  // ----- Sistema de armazenamento e validação simplificado -----
+  // Chave no localStorage para manter o último registro salvo
+  const STORAGE_KEY = "abastecimento_ultimo_registro";
+
+  // Função para capturar valores atuais dos inputs (objeto cru)
+  function getFormData() {
+    const placa = document.getElementById('placa').value.trim();
+    const kmRaw = document.getElementById('km').value;
+    const bombaInicialRaw = document.getElementById('bombaInicial').value;
+    const bombaFinalRaw = document.getElementById('bombaFinal').value;
+    const motorista = document.getElementById('motorista').value.trim();
+
+    // Converte km para número (inteiro ou decimal, mas usualmente inteiro)
+    let km = kmRaw === "" ? null : parseFloat(kmRaw);
+    let bombaInicial = bombaInicialRaw === "" ? null : parseFloat(bombaInicialRaw);
+    let bombaFinal = bombaFinalRaw === "" ? null : parseFloat(bombaFinalRaw);
+
+    // Validação extra: se valores não forem números após parse, setar null
+    if (isNaN(km)) km = null;
+    if (isNaN(bombaInicial)) bombaInicial = null;
+    if (isNaN(bombaFinal)) bombaFinal = null;
+
+    return { placa, km, bombaInicial, bombaFinal, motorista };
+  }
+
+  // Valida e retorna mensagem de erro ou null se válido
+  function validateRegistro(data) {
+    if (!data.placa) return "❌ Preencha a placa do veículo.";
+    if (data.km === null || data.km <= 0) return "📌 Informe um KM atual válido (maior que zero).";
+    if (data.bombaInicial === null || data.bombaInicial < 0) return "⛽ Bomba inicial deve ser um número válido (maior ou igual a 0).";
+    if (data.bombaFinal === null || data.bombaFinal < 0) return "⛽ Bomba final deve ser um número válido (maior ou igual a 0).";
+    if (data.bombaFinal < data.bombaInicial) return "⚠️ Bomba final não pode ser menor que a bomba inicial.";
+    if (!data.motorista) return "👤 Nome do motorista é obrigatório.";
+    return null; // válido
+  }
+
+  // Salvar no localStorage e também mostrar toast de confirmação
+  function salvarRegistro() {
+    const dados = getFormData();
+    const erro = validateRegistro(dados);
+    if (erro) {
+      showToast(erro, true);
+      return false;
+    }
+
+    // Calcula litros abastecidos (bombaFinal - bombaInicial)
+    const litrosAbastecidos = dados.bombaFinal - dados.bombaInicial;
+    const registroCompleto = {
+      ...dados,
+      litros: litrosAbastecidos,
+      timestamp: new Date().toISOString(),
+      dataHoraFormatada: new Date().toLocaleString('pt-BR')
+    };
+
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(registroCompleto));
+      showToast(`✅ Registro salvo! ${litrosAbastecidos.toFixed(2)} litros abastecidos.`, false);
+      return true;
+    } catch (e) {
+      showToast("Erro ao salvar no localStorage.", true);
+      return false;
+    }
+  }
+
+  // Mensagem simples estilo toast
+  let toastTimeout = null;
+  function showToast(message, isError = false) {
+    const toastDiv = document.getElementById('toastMessage');
+    toastDiv.innerText = message;
+    toastDiv.style.color = isError ? "#ffaa88" : "#bbffaa";
+    toastDiv.style.borderLeftColor = isError ? "#ff6644" : "#39FF14";
+    toastDiv.classList.add('show');
+    if (toastTimeout) clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+      toastDiv.classList.remove('show');
+    }, 3200);
+  }
+
+  // Obtém último registro salvo (ou usa dados atuais do formulário se não houver salvo)
+  function getRegistroParaRelatorio() {
+    const salvo = localStorage.getItem(STORAGE_KEY);
+    let registroSalvo = null;
+    if (salvo) {
+      try {
+        registroSalvo = JSON.parse(salvo);
+      } catch(e) { }
+    }
+
+    const dadosForm = getFormData();
+    // Se existir registro salvo e o usuário não alterou os campos manualmente? 
+    // Para relatórios oferecemos duas abordagens: 
+    // 1) se os campos atuais estão preenchidos de forma válida, usamos dados atuais (mais esperado)
+    // 2) caso contrário, usamos o último salvo (fallback) com aviso.
+    const erroAtual = validateRegistro(dadosForm);
+    if (!erroAtual) {
+      // dados atuais válidos => usar estes para o relatório
+      const litrosCalc = dadosForm.bombaFinal - dadosForm.bombaInicial;
+      return {
+        ...dadosForm,
+        litros: litrosCalc,
+        timestamp: new Date().toISOString(),
+        dataHoraFormatada: new Date().toLocaleString('pt-BR'),
+        origem: "formulário atual"
+      };
+    } else if (registroSalvo) {
+      showToast(`⚠️ Dados atuais incompletos. Usando último registro salvo como base.`, false);
+      return { ...registroSalvo, origem: "último salvo" };
+    } else {
+      showToast(`❌ Nenhum registro válido disponível. Preencha os campos ou salve antes.`, true);
+      return null;
+    }
+  }
+
+  // --------------------- RELATÓRIO HTML (popup / nova aba) ---------------------
+  function gerarRelatorioHTML() {
+    const registro = getRegistroParaRelatorio();
+    if (!registro) return;
+
+    // Dados bonitos
+    const litrosExibidos = (registro.litros !== undefined && !isNaN(registro.litros)) ? registro.litros.toFixed(2) : "0.00";
+    const placaExib = registro.placa || "NÃO INFORMADO";
+    const kmExib = registro.km !== null && registro.km !== undefined ? registro.km : "—";
+    const bombaIni = registro.bombaInicial !== null ? registro.bombaInicial.toFixed(2) : "0.00";
+    const bombaFim = registro.bombaFinal !== null ? registro.bombaFinal.toFixed(2) : "0.00";
+    const motoristaExib = registro.motorista || "NÃO INFORMADO";
+    const dataExib = registro.dataHoraFormatada || new Date().toLocaleString('pt-BR');
+    
+    // Montagem da página HTML minimalista, porém elegante, estilo matrix/clean
+    const htmlContent = `<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Relatório Abastecimento - ${placaExib}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #020702;
+      font-family: 'Courier New', monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+    .report-container {
+      max-width: 720px;
+      width: 100%;
+      background: #0c130b;
+      border: 2px solid #39FF14;
+      border-radius: 36px;
+      padding: 2rem 2rem 2.2rem;
+      box-shadow: 0 20px 35px rgba(0,0,0,0.6), 0 0 12px rgba(57,255,20,0.3);
+    }
+    h1 {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #39FF14;
+      text-align: center;
+      letter-spacing: -1px;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    h1:before { content: "⛽"; font-size: 2rem; }
+    h1:after { content: "📄"; font-size: 1.7rem; }
+    .data-badge {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #7fc96e;
+      margin-bottom: 2rem;
+      border-bottom: 1px dashed #2e7320;
+      padding-bottom: 0.7rem;
+    }
+    .info-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+      margin: 2rem 0;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 0.6rem 0.8rem;
+      background: #0a0f09;
+      border-radius: 28px;
+      border-left: 6px solid #39FF14;
+    }
+    .label {
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-size: 0.8rem;
+      color: #adff8f;
+    }
+    .value {
+      font-family: monospace;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #ddffcc;
+      word-break: break-word;
+      text-align: right;
+    }
+    .litros-highlight {
+      background: #17330f;
+      border-left: 8px solid #5eff2e;
+    }
+    .litros-highlight .value {
+      font-size: 1.8rem;
+      font-weight: bold;
+      color: #39FF14;
+    }
+    footer {
+      margin-top: 2rem;
+      text-align: center;
+      font-size: 0.7rem;
+      color: #427a30;
+      border-top: 1px solid #1d4a12;
+      padding-top: 1.2rem;
+    }
+    @media print {
+      body { background: white; padding: 0; }
+      .report-container { border: 1px solid #000; box-shadow: none; background: white; color: black; }
+      .row { background: #f0f0f0; border-left-color: #00aa33; }
+      .value, .label { color: #004d00; }
+      .litros-highlight .value { color: #006622; }
+    }
+  </style>
+</head>
+<body>
+<div class="report-container">
+  <h1>RELATÓRIO DE ABASTECIMENTO</h1>
+  <div class="data-badge">📅 Emitido em: ${dataExib} ${registro.origem === 'formulário atual' ? '(dados atuais)' : '(último salvo)'}</div>
+  <div class="info-grid">
+    <div class="row"><span class="label">🚛 PLACA</span><span class="value">${placaExib}</span></div>
+    <div class="row"><span class="label">📟 KM ATUAL</span><span class="value">${typeof kmExib === 'number' ? kmExib.toLocaleString() : kmExib} km</span></div>
+    <div class="row"><span class="label">⛽ BOMBA INICIAL</span><span class="value">${bombaIni} L</span></div>
+    <div class="row"><span class="label">⛽ BOMBA FINAL</span><span class="value">${bombaFim} L</span></div>
+    <div class="row litros-highlight"><span class="label">⛽ TOTAL (litros)</span><span class="value">${litrosExibidos} L</span></div>
+    <div class="row"><span class="label">🧑‍✈️ MOTORISTA</span><span class="value">${motoristaExib}</span></div>
+  </div>
+  <footer>Documento gerado pelo sistema de controle • ${new Date().toLocaleString()}</footer>
+</div>
+</body>
+</html>`;
+
+    // Abre uma nova aba com relatório HTML
+    const win = window.open();
+    if (win) {
+      win.document.write(htmlContent);
+      win.document.close();
+    } else {
+      showToast("Permita pop-ups para gerar o relatório HTML.", true);
+    }
+  }
+
+  // --------------------- RELATÓRIO PDF (usando html2pdf) ---------------------
+  async function gerarRelatorioPDF() {
+    const registro = getRegistroParaRelatorio();
+    if (!registro) return;
+
+    // similar ao HTML acima, mas cria um elemento temporário estilizado para conversão em PDF
+    const litrosExibidos = (registro.litros !== undefined && !isNaN(registro.litros)) ? registro.litros.toFixed(2) : "0.00";
+    const placaExib = registro.placa || "N/I";
+    const kmExib = (registro.km !== null && registro.km !== undefined) ? registro.km.toLocaleString() : "—";
+    const bombaIni = registro.bombaInicial !== null ? registro.bombaInicial.toFixed(2) : "0.00";
+    const bombaFim = registro.bombaFinal !== null ? registro.bombaFinal.toFixed(2) : "0.00";
+    const motoristaExib = registro.motorista || "N/I";
+    const dataExib = registro.dataHoraFormatada || new Date().toLocaleString('pt-BR');
+    
+    // Cria um elemento div para gerar o PDF (estilo otimizado para impressão)
+    const pdfElement = document.createElement('div');
+    pdfElement.style.background = "#0a0e08";
+    pdfElement.style.padding = "28px";
+    pdfElement.style.fontFamily = "'Courier New', monospace";
+    pdfElement.style.maxWidth = "800px";
+    pdfElement.style.margin = "0 auto";
+    pdfElement.style.borderRadius = "24px";
+    pdfElement.style.border = "2px solid #39FF14";
+    pdfElement.style.color = "#DEF5D5";
+    
+    pdfElement.innerHTML = `
+      <div style="text-align:center; margin-bottom: 20px;">
+        <div style="font-size: 2.2rem; font-weight: bold; color: #39FF14;">⛽ ABASTECIMENTO ⛽</div>
+        <div style="border-bottom: 1px dashed #3d9e2a; margin: 15px 0; padding-bottom: 8px; font-size: 0.8rem;">${dataExib}</div>
+      </div>
+      <div style="background: #0f150d; border-radius: 32px; padding: 20px;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 14px; padding: 8px 12px;"><strong>PLACA:</strong> <span>${placaExib}</span></div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 14px; padding: 8px 12px;"><strong>KM ATUAL:</strong> <span>${kmExib} km</span></div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 14px; padding: 8px 12px;"><strong>BOMBA INICIAL:</strong> <span>${bombaIni} L</span></div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 14px; padding: 8px 12px;"><strong>BOMBA FINAL:</strong> <span>${bombaFim} L</span></div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 14px; padding: 12px; background: #1b3115; border-radius: 28px; font-weight: bold;"><strong>⛽ TOTAL LITROS:</strong> <span style="font-size: 1.6rem; color: #39FF14;">${litrosExibidos} L</span></div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 6px; padding: 8px 12px;"><strong>MOTORISTA:</strong> <span>${motoristaExib}</span></div>
+      </div>
+      <div style="margin-top: 28px; text-align: center; font-size: 0.7rem; color:#5b9c48;">Documento gerado automaticamente • Sistema de Gestão de Abastecimento</div>
+    `;
+    
+    // Estilo adicional para garantir pdf limpo
+    const opt = {
+      margin:        [0.6, 0.6, 0.6, 0.6],
+      filename:     `abastecimento_${placaExib.replace(/\s/g, '')}_${new Date().toISOString().slice(0,19)}.pdf`,
+      image:        { type: 'jpeg', quality: 0.98 },
+      html2canvas:  { scale: 2, backgroundColor: '#0a0e08' },
+      jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+    };
+    
+    try {
+      // Exibe um feedback antes de gerar
+      showToast("📑 Gerando PDF, aguarde...", false);
+      await html2pdf().set(opt).from(pdfElement).save();
+      showToast("✅ PDF gerado com sucesso!", false);
+    } catch (err) {
+      console.error(err);
+      showToast("Erro ao gerar PDF, verifique o console.", true);
+    }
+  }
+
+  // ----- Eventos e inicialização amigável -----
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    salvarRegistro();
+  });
+  
+  document.getElementById('pdfBtn').addEventListener('click', () => {
+    gerarRelatorioPDF();
+  });
+  
+  document.getElementById('htmlBtn').addEventListener('click', () => {
+    gerarRelatorioHTML();
+  });
+  
+  // Ao carregar a página, se existir um último registro, opcionalmente podemos pré-preencher?
+  // (opcional, mas não obrigatório para manter simplicidade)
+  const ultimoSalvo = localStorage.getItem(STORAGE_KEY);
+  if (ultimoSalvo && !sessionStorage.getItem("prefilled")) {
+    try {
+      const dadosSalvos = JSON.parse(ultimoSalvo);
+      // Pré preenchimento leve (não obrigatório, mas agradável)
+      if (dadosSalvos.placa && !document.getElementById('placa').value) document.getElementById('placa').value = dadosSalvos.placa;
+      if (dadosSalvos.km && !document.getElementById('km').value) document.getElementById('km').value = dadosSalvos.km;
+      if (dadosSalvos.bombaInicial && !document.getElementById('bombaInicial').value) document.getElementById('bombaInicial').value = dadosSalvos.bombaInicial;
+      if (dadosSalvos.bombaFinal && !document.getElementById('bombaFinal').value) document.getElementById('bombaFinal').value = dadosSalvos.bombaFinal;
+      if (dadosSalvos.motorista && !document.getElementById('motorista').value) document.getElementById('motorista').value = dadosSalvos.motorista;
+      sessionStorage.setItem("prefilled", "true");
+    } catch(e) {}
+  }
+</script>
+</body>
+</html>
